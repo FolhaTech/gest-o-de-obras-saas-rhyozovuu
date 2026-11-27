@@ -4,9 +4,10 @@ import WorkersTab from './tabs/WorkersTab'
 import GroupsTab from './tabs/GroupsTab'
 import AttendanceTab from './tabs/AttendanceTab'
 import ProvidersTab from './tabs/ProvidersTab'
+import SuppliersTab from './tabs/SuppliersTab'
 import ContractsTab from './tabs/ContractsTab'
 import ConferenceTab from './tabs/ConferenceTab'
-import { Users, CalendarDays, Briefcase, FileSignature, Layers, ShieldCheck } from 'lucide-react'
+import { Users, CalendarDays, Briefcase, FileSignature, Layers, ShieldCheck, Truck } from 'lucide-react'
 
 export default function EquipesList() {
   // Serviços contratados são valores (R$) puros: só o administrador
@@ -16,12 +17,12 @@ export default function EquipesList() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Equipes e Mão de Obra</h1>
         <p className="text-muted-foreground">
-          Gestão de funcionários, grupos, controle de diárias, prestadores e serviços contratados.
+          Gestão de funcionários, grupos, controle de diárias, prestadores, fornecedores e serviços contratados.
         </p>
       </div>
 
       <Tabs defaultValue="attendance" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-6 lg:w-[1100px] h-auto p-1">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-7 lg:w-[1250px] h-auto p-1">
           <TabsTrigger value="attendance" className="py-2.5 flex items-center gap-2">
             <CalendarDays className="h-4 w-4" />
             <span className="hidden sm:inline">Controle de Diárias</span>
@@ -46,6 +47,11 @@ export default function EquipesList() {
             <span className="hidden sm:inline">Prestadores</span>
             <span className="sm:hidden">Prest.</span>
           </TabsTrigger>
+          <TabsTrigger value="suppliers" className="py-2.5 flex items-center gap-2">
+            <Truck className="h-4 w-4" />
+            <span className="hidden sm:inline">Fornecedores</span>
+            <span className="sm:hidden">Forn.</span>
+          </TabsTrigger>
           {canSeeValues && (
             <TabsTrigger value="contracts" className="py-2.5 flex items-center gap-2">
               <FileSignature className="h-4 w-4" />
@@ -69,6 +75,9 @@ export default function EquipesList() {
         </TabsContent>
         <TabsContent value="providers" className="mt-6 border-none p-0 outline-none">
           <ProvidersTab />
+        </TabsContent>
+        <TabsContent value="suppliers" className="mt-6 border-none p-0 outline-none">
+          <SuppliersTab />
         </TabsContent>
         {canSeeValues && (
           <TabsContent value="contracts" className="mt-6 border-none p-0 outline-none">

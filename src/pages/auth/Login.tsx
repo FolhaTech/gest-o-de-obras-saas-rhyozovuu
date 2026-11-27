@@ -203,6 +203,7 @@ export default function Login() {
           </p>
         </CardFooter>
       </Card>
+      <p className="mt-4 text-center text-xs text-muted-foreground">Versão v{__APP_VERSION__}</p>
     </div>
   )
 }

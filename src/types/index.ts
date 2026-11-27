@@ -119,6 +119,19 @@ export interface UserProfile {
   created_at?: string | null
 }
 
+export interface Supplier {
+  id: string
+  name: string
+  service_type?: string | null
+  document?: string | null
+  pix_key?: string | null
+  contact_phone?: string | null
+  email?: string | null
+  responsible_person?: string | null
+  observations?: string | null
+  created_at?: string
+}
+
 export interface ServiceProvider {
   id: string
   work_id?: string | null

@@ -113,7 +113,8 @@ export function AppSidebar() {
           .in('status', ['requested', 'quoting', 'approved', 'awaiting_payment', 'awaiting_release'])
         const due = await weekly()
         const providers = await supabase.from('provider_payments' as any).select('id', { count: 'exact', head: true }).eq('status', 'requested')
-        if (alive) setNewPurchases((count ?? 0) + due.payable + (providers.count ?? 0))
+        const suppliers = await supabase.from('supplier_payments' as any).select('id', { count: 'exact', head: true }).eq('status', 'requested')
+        if (alive) setNewPurchases((count ?? 0) + due.payable + (providers.count ?? 0) + (suppliers.count ?? 0))
         return
       }
       if (role !== 'admin') {
@@ -201,6 +202,9 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="p-4 border-t space-y-3">
         <InstallAppButton variant="sidebar" />
+        <p className="text-[11px] text-muted-foreground text-center" title="Versão do sistema">
+          Versão v{__APP_VERSION__}
+        </p>
         <div className="flex items-center gap-3">
           <Avatar className="h-9 w-9">
             <AvatarImage src={profile?.avatar_url || ''} alt={userName} />
