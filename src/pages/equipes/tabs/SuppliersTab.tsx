@@ -5,7 +5,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useData } from '@/hooks/use-data'
 import { useAuth } from '@/hooks/use-auth'
 import { Supplier } from '@/types'
-import { Plus, Edit, Trash, Send } from 'lucide-react'
+import { Plus, Edit, Trash, Send, Paperclip } from 'lucide-react'
+import SupplierDocumentsDialog from './SupplierDocumentsDialog'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -41,6 +42,7 @@ export default function SuppliersTab() {
   const [payFor, setPayFor] = useState<Supplier | null>(null)
   const [payForm, setPayForm] = useState<SupplierPaymentForm>(EMPTY_FORM)
   const [sending, setSending] = useState(false)
+  const [docsFor, setDocsFor] = useState<Supplier | null>(null)
   const openPay = (p: Supplier) => {
     setPayFor(p)
     setPayForm({ ...EMPTY_FORM, supplier_id: p.id, supplier_name: p.name.trim(), pix_key: p.pix_key ?? '', service_type: p.service_type ?? '' })
@@ -190,7 +192,7 @@ export default function SuppliersTab() {
               <TableHead>Fornecimento</TableHead>
               <TableHead>Contato</TableHead>
               <TableHead>CNPJ/CPF / PIX</TableHead>
-              {!readOnly && <TableHead className="text-right">Ações</TableHead>}
+              <TableHead className="text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -216,8 +218,12 @@ export default function SuppliersTab() {
                   <div className="text-sm">{p.document || '-'}</div>
                   <div className="text-xs text-muted-foreground">PIX: {p.pix_key || '-'}</div>
                 </TableCell>
-                {!readOnly && (
-                  <TableCell className="text-right whitespace-nowrap">
+                <TableCell className="text-right whitespace-nowrap">
+                  <Button variant="outline" size="sm" className="mr-1 h-8 gap-1" title="Documentos do fornecedor (PDF, imagens...)" onClick={() => setDocsFor(p)}>
+                    <Paperclip className="h-3.5 w-3.5" /> Documentos
+                  </Button>
+                  {!readOnly && (
+                    <>
                     {isAdmin && (
                       <Button variant="outline" size="sm" className="mr-1 h-8 gap-1" title="Informar o valor e enviar ao Financeiro para pagar" onClick={() => openPay(p)}>
                         <Send className="h-3.5 w-3.5" /> Enviar p/ pagamento
@@ -229,13 +235,16 @@ export default function SuppliersTab() {
                     <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleDelete(p.id)}>
                       <Trash className="h-4 w-4" />
                     </Button>
-                  </TableCell>
-                )}
+                    </>
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
+
+      <SupplierDocumentsDialog supplier={docsFor} canEdit={!readOnly} onClose={() => setDocsFor(null)} />
 
       {!readOnly && (
         <Dialog open={editOpen} onOpenChange={setEditOpen}>
