@@ -5,12 +5,18 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useData } from '@/hooks/use-data'
 import { useAuth } from '@/hooks/use-auth'
 import { Supplier } from '@/types'
-import { Plus, Edit, Trash } from 'lucide-react'
+import { Plus, Edit, Trash, Send } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import { parseMoney } from '@/lib/purchases'
+import { formatSupabaseError } from '@/lib/formatters'
+import { EMPTY_FORM, validateSupplierPayment, type SupplierPaymentForm } from '@/lib/supplier-payments'
 
 const EMPTY: Partial<Supplier> = {
   name: '',
@@ -25,9 +31,47 @@ const EMPTY: Partial<Supplier> = {
 
 /** Equipes > Fornecedores: cadastro de quem fornece material/serviço. Alimenta o Financeiro > Pagamento (Fornecedores). */
 export default function SuppliersTab() {
-  const { readOnly } = useAuth() // financeiro só consulta
+  const { readOnly, role } = useAuth() // financeiro só consulta
+  const isAdmin = role === 'admin' // só o admin abre a solicitação de pagamento
   const { data: suppliers, loading, refetch } = useData<Supplier>('suppliers')
+  const { data: works } = useData<{ id: string; name: string }>('works', 'id, name')
   const { toast } = useToast()
+
+  // Enviar o valor ao Financeiro: abre a solicitação de pagamento do fornecedor (Financeiro > Pagamento (Fornecedores))
+  const [payFor, setPayFor] = useState<Supplier | null>(null)
+  const [payForm, setPayForm] = useState<SupplierPaymentForm>(EMPTY_FORM)
+  const [sending, setSending] = useState(false)
+  const openPay = (p: Supplier) => {
+    setPayFor(p)
+    setPayForm({ ...EMPTY_FORM, supplier_id: p.id, supplier_name: p.name.trim(), pix_key: p.pix_key ?? '', service_type: p.service_type ?? '' })
+  }
+  const sendToFinance = async (ev: React.FormEvent) => {
+    ev.preventDefault()
+    const problem = validateSupplierPayment(payForm)
+    if (problem) {
+      toast({ title: 'Confira os dados', description: problem, variant: 'destructive' })
+      return
+    }
+    setSending(true)
+    const { error } = await supabase.from('supplier_payments' as any).insert({
+      supplier_id: payForm.supplier_id || null,
+      supplier_name: payForm.supplier_name.trim(),
+      pix_key: payForm.pix_key.trim(),
+      service_type: payForm.service_type.trim(),
+      invoice_number: payForm.invoice_number.trim(),
+      work_id: payForm.work_id,
+      payment_amount: parseMoney(payForm.amount),
+      due_date: payForm.due_date,
+      notes: payForm.notes.trim() || null,
+    })
+    setSending(false)
+    if (error) {
+      toast({ title: 'Erro ao enviar', description: formatSupabaseError(error), variant: 'destructive' })
+      return
+    }
+    toast({ title: 'Enviado ao Financeiro', description: 'O pagamento aparece em Financeiro → Pagamento (Fornecedores).' })
+    setPayFor(null)
+  }
 
   const [open, setOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -173,7 +217,12 @@ export default function SuppliersTab() {
                   <div className="text-xs text-muted-foreground">PIX: {p.pix_key || '-'}</div>
                 </TableCell>
                 {!readOnly && (
-                  <TableCell className="text-right">
+                  <TableCell className="text-right whitespace-nowrap">
+                    {isAdmin && (
+                      <Button variant="outline" size="sm" className="mr-1 h-8 gap-1" title="Informar o valor e enviar ao Financeiro para pagar" onClick={() => openPay(p)}>
+                        <Send className="h-3.5 w-3.5" /> Enviar p/ pagamento
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
                       <Edit className="h-4 w-4" />
                     </Button>
@@ -203,6 +252,56 @@ export default function SuppliersTab() {
           </DialogContent>
         </Dialog>
       )}
+      {/* Valor do fornecedor -> solicitação de pagamento no Financeiro */}
+      <Dialog open={!!payFor} onOpenChange={(o) => !o && setPayFor(null)}>
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Enviar pagamento ao Financeiro</DialogTitle>
+            <DialogDescription>{payFor?.name} · informe o valor e o vencimento; o financeiro faz o pagamento.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={sendToFinance} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Valor (R$) *</Label>
+                <Input inputMode="decimal" placeholder="0,00" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} autoFocus />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Vencimento *</Label>
+                <Input type="date" value={payForm.due_date} onChange={(e) => setPayForm({ ...payForm, due_date: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>NF *</Label>
+                <Input value={payForm.invoice_number} onChange={(e) => setPayForm({ ...payForm, invoice_number: e.target.value })} placeholder='Número da nota (ou "sem NF")' />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Casa *</Label>
+                <Select value={payForm.work_id} onValueChange={(v) => setPayForm({ ...payForm, work_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Em qual casa" /></SelectTrigger>
+                  <SelectContent>
+                    {works.map((w) => <SelectItem key={w.id} value={w.id}>{w.name.trim()}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Fornecimento (o que foi fornecido) *</Label>
+                <Input value={payForm.service_type} onChange={(e) => setPayForm({ ...payForm, service_type: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>PIX *</Label>
+                <Input value={payForm.pix_key} onChange={(e) => setPayForm({ ...payForm, pix_key: e.target.value })} placeholder="Chave PIX do fornecedor" />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Observação</Label>
+              <Textarea rows={2} value={payForm.notes} onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })} placeholder="Opcional" />
+            </div>
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button type="button" variant="outline" disabled={sending} onClick={() => setPayFor(null)}>Cancelar</Button>
+              <Button type="submit" disabled={sending}>{sending ? 'Enviando...' : 'Enviar ao financeiro'}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
