@@ -5,14 +5,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  CardFooter,
-} from '@/components/ui/card'
-import { Building2, MailCheck } from 'lucide-react'
+  Building2,
+  Eye,
+  EyeOff,
+  HardHat,
+  Lock,
+  Mail,
+  MailCheck,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { supabase } from '@/lib/supabase/client'
 
@@ -25,6 +27,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
   const [showResend, setShowResend] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -135,31 +138,81 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-md shadow-lg border-primary/10">
-        <CardHeader className="space-y-2 text-center pb-6">
-          <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center">
-              <Building2 className="h-8 w-8 text-primary" />
-            </div>
+    <div className="grid min-h-screen lg:grid-cols-2">
+      {/* Painel de marca */}
+      <div className="relative hidden overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-primary/80 lg:flex lg:flex-col lg:justify-between p-12 text-white">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              'linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px)',
+            backgroundSize: '40px 40px',
+          }}
+        />
+        <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-primary/30 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur">
+            <Building2 className="h-6 w-6" />
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">Gestão de Obras SaaS</CardTitle>
-          <CardDescription>Entre com suas credenciais para acessar o painel</CardDescription>
-        </CardHeader>
-        <CardContent>
+          <span className="text-xl font-semibold tracking-tight">FolhaTech</span>
+        </div>
+        <div className="relative max-w-md space-y-8">
+          <div className="space-y-3">
+            <h2 className="text-4xl font-bold leading-tight tracking-tight">
+              Gestão de obras simples, do canteiro ao financeiro.
+            </h2>
+            <p className="text-white/70">
+              Acompanhe equipes, fornecedores, materiais e pagamentos em um só lugar.
+            </p>
+          </div>
+          <ul className="space-y-3 text-sm text-white/80">
+            {[
+              { icon: HardHat, text: 'Planner, diário de obra e equipes' },
+              { icon: Wallet, text: 'Pagamentos de prestadores e fornecedores' },
+              { icon: ShieldCheck, text: 'Acesso por perfil, cada um vê o que é seu' },
+            ].map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15">
+                  <Icon className="h-4 w-4" />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative text-xs text-white/50">Versão v{__APP_VERSION__}</p>
+      </div>
+
+      {/* Formulário */}
+      <div className="flex flex-col items-center justify-center bg-background p-6 sm:p-10">
+        <div className="w-full max-w-sm space-y-8">
+          <div className="space-y-2">
+            <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 lg:hidden">
+              <Building2 className="h-6 w-6 text-primary" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight">Bem-vindo de volta</h1>
+            <p className="text-sm text-muted-foreground">
+              Entre com suas credenciais para acessar o painel.
+            </p>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email">Email Corporativo</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="igor.arimura.arquitetura@hotmail.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                required
-              />
-            </div>{' '}
+              <Label htmlFor="email">E-mail</Label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="voce@empresa.com"
+                  className="h-11 pl-9"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                />
+              </div>
+            </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Senha</Label>
@@ -170,25 +223,38 @@ export default function Login() {
                   Esqueceu a senha?
                 </Link>
               </div>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Sua senha"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                required
-              />
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Sua senha"
+                  className="h-11 pl-9 pr-10"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
-            <Button type="submit" className="w-full h-11 text-base font-medium" disabled={loading}>
-              {loading ? 'Autenticando...' : 'Acessar Sistema'}
+            <Button type="submit" className="h-11 w-full text-base font-medium" disabled={loading}>
+              {loading ? 'Autenticando...' : 'Acessar sistema'}
             </Button>
           </form>
+
           {showResend && (
             <Button
               type="button"
               variant="outline"
-              className="w-full h-11 text-base font-medium mt-4"
+              className="h-11 w-full text-base font-medium"
               disabled={resending}
               onClick={handleResend}
             >
@@ -196,14 +262,15 @@ export default function Login() {
               {resending ? 'Enviando...' : 'Reenviar email de confirmação'}
             </Button>
           )}
-        </CardContent>
-        <CardFooter className="flex flex-col gap-3 border-t p-4">
-          <p className="text-sm text-muted-foreground text-center">
+
+          <p className="border-t pt-6 text-center text-sm text-muted-foreground">
             O cadastro é feito por um administrador. Peça o seu acesso.
           </p>
-        </CardFooter>
-      </Card>
-      <p className="mt-4 text-center text-xs text-muted-foreground">Versão v{__APP_VERSION__}</p>
+          <p className="text-center text-xs text-muted-foreground lg:hidden">
+            Versão v{__APP_VERSION__}
+          </p>
+        </div>
+      </div>
     </div>
   )
 }
