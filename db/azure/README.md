@@ -73,6 +73,7 @@ psql "$ADMIN_URL/gestao_obras" -f db/azure/33_compras_etapa6_admin.sql  # Compra
 psql "$ADMIN_URL/gestao_obras" -f db/azure/34_pagamento_fornecedores.sql  # Equipes > Fornecedores (tabela suppliers, com PIX) e Financeiro: pagamento de fornecedores por solicitação (mesmo fluxo dos prestadores); tabela supplier_payments
 psql "$ADMIN_URL/gestao_obras" -f db/azure/35_fornecedores_documentos.sql  # Equipes > Fornecedores: documentos (PDF, imagens, Word, Excel) no bucket privado supplier-documents; tabela supplier_documents
 psql "$ADMIN_URL/gestao_obras" -f db/azure/36_planner_usuario_sem_vinculo.sql  # Planner: usuário sem vínculo cria cards e escolhe qualquer Pessoa Responsável (vê só os que criou)
+psql "$ADMIN_URL/gestao_obras" -f db/azure/37_responsavel_usuario_planner.sql  # Planner: Pessoa Responsável = usuário do sistema (assignee_id -> profiles), etapas com manager_user_id
 ```
 
 ## Desenvolvimento local

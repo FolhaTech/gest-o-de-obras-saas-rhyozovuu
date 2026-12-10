@@ -84,7 +84,7 @@ export default function PlannerTasksSection({ obraId }: { obraId: string }) {
       // Tarefas espelho de etapas do Cronograma (stage_id) já aparecem na lista de etapas acima.
       let query = supabase
         .from('planner_tasks' as any)
-        .select('*, team_members:assignee_id(id, name, role, phone)')
+        .select('*, assignee:assignee_id(id, full_name, email)')
         .is('stage_id', null)
       query = showGeneral
         ? query.or(`work_id.eq.${obraId},work_id.is.null`)
@@ -246,7 +246,7 @@ export default function PlannerTasksSection({ obraId }: { obraId: string }) {
                     </h4>
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                       <User className="h-3 w-3" />
-                      Resp: {task.team_members?.name || '-'}
+                      Resp: {(task as any).assignee?.full_name || (task as any).assignee?.email || '-'}
                     </p>
                   </div>
                 </div>

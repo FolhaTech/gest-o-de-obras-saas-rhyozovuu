@@ -10,7 +10,6 @@ import {
   PlannerTaskStatus,
   PlannerTaskPriority,
   Obra,
-  Equipe,
 } from '@/types'
 import {
   Calendar,
@@ -129,21 +128,28 @@ const PRIORITY_CONFIG: Record<PlannerTaskPriority, { label: string; badgeClass: 
   },
 }
 
+type AssigneeUser = { id: string; name: string; role: string | null }
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Administrador',
+  gestor: 'Gestor',
+  prestador: 'Prestador',
+  financeiro: 'Financeiro',
+}
+
 export default function PlannerPage() {
   const { user, role, profile } = useAuth()
   // Só o Admin vê todos os cards. Prestador e Gestor (colaboradores) veem e editam somente os cards em que
-  // são a "Pessoa Responsável", isto é, o membro da equipe vinculado ao usuário (o banco garante).
+  // são a "Pessoa Responsável", isto é, o próprio usuário logado (o banco garante).
   const isRestricted = role !== 'admin'
-  const myMemberId: string | null = profile?.team_member_id ?? null
-  // sem vínculo com a equipe: pode criar cards e escolher qualquer Pessoa Responsável (vê só os que criou)
-  const isUnlinked = isRestricted && !myMemberId
+  // a Pessoa Responsável é um usuário do sistema; quem é restrito só cria/edita cards atribuídos a ele mesmo
+  const myUserId: string | null = user?.id ?? null
   const canCreate = true
-  const canPickAssignee = !isRestricted || isUnlinked
+  const canPickAssignee = !isRestricted
   const { toast } = useToast()
 
   const [tasks, setTasks] = useState<PlannerTask[]>([])
   const [works, setWorks] = useState<Obra[]>([])
-  const [teamMembers, setTeamMembers] = useState<Equipe[]>([])
+  const [teamMembers, setTeamMembers] = useState<AssigneeUser[]>([])
   const [loading, setLoading] = useState(true)
   const [isTableMissing, setIsTableMissing] = useState(false)
 
@@ -190,14 +196,18 @@ export default function PlannerPage() {
     try {
       const [worksRes, teamRes] = await Promise.all([
         supabase.from('works').select('id, name').order('name'),
-        supabase
-          .from('team_members')
-          .select('id, name, role, phone, provider_id')
-          .eq('status', 'active')
-          .order('name'),
+        supabase.from('profiles').select('id, full_name, email, role').order('full_name'),
       ])
       if (worksRes.data) setWorks(worksRes.data as unknown as Obra[])
-      if (teamRes.data) setTeamMembers(teamRes.data as unknown as Equipe[])
+      if (teamRes.data) {
+        setTeamMembers(
+          (teamRes.data as any[]).map((u) => ({
+            id: u.id,
+            name: (u.full_name || u.email || 'Sem nome').trim(),
+            role: u.role ? ROLE_LABELS[u.role] || u.role : null,
+          })),
+        )
+      }
     } catch (e) {
       console.warn('Erro ao carregar obras/equipes auxiliares:', e)
     }
@@ -212,7 +222,7 @@ export default function PlannerPage() {
         .select(`
           *,
           works:work_id(id, name),
-          team_members:assignee_id(id, name, role, phone)
+          assignee:assignee_id(id, full_name, email, role)
         `)
         .order('created_at', { ascending: false })
 
@@ -246,6 +256,13 @@ export default function PlannerPage() {
 
         const fullTasks: PlannerTask[] = tasksData.map((t: any) => ({
           ...t,
+          team_members: t.assignee
+            ? {
+                id: t.assignee.id,
+                name: (t.assignee.full_name || t.assignee.email || 'Sem nome').trim(),
+                role: t.assignee.role ? ROLE_LABELS[t.assignee.role] || t.assignee.role : null,
+              }
+            : null,
           attachments: attachmentsByTaskId[t.id] || [],
         }))
 
@@ -314,7 +331,7 @@ export default function PlannerPage() {
     resetForm()
     setFormStatus(defaultStatus)
     setFormProgress(progressFromStatus(defaultStatus, 0))
-    if (isRestricted && !isUnlinked) setFormAssigneeId(myMemberId ?? 'none')
+    if (isRestricted) setFormAssigneeId(myUserId ?? 'none')
     setDialogOpen(true)
   }
 
@@ -446,7 +463,7 @@ export default function PlannerPage() {
         progress_percentage: formProgress,
         work_id: formWorkId === 'none' ? null : formWorkId,
         // quem não é admin só cria/edita cards em que é a Pessoa Responsável
-        assignee_id: !canPickAssignee ? myMemberId : formAssigneeId === 'none' ? null : formAssigneeId,
+        assignee_id: !canPickAssignee ? myUserId : formAssigneeId === 'none' ? null : formAssigneeId,
         start_date: formStartDate || null,
         due_date: formDueDate || null,
         created_by: user?.id || null,
@@ -719,16 +736,8 @@ export default function PlannerPage() {
       </div>
 
       {isRestricted && (
-        <div
-          className={`rounded-lg border p-3 text-sm ${
-            myMemberId
-              ? 'bg-muted/40 text-muted-foreground'
-              : 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
-          }`}
-        >
-          {myMemberId
-            ? 'Você vê somente os cards em que é a Pessoa Responsável.'
-            : 'Seu usuário não está vinculado a um membro da equipe: você pode criar cards e escolher qualquer Pessoa Responsável, e vê somente os que você criou.'}
+        <div className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+          Você vê somente os cards em que é a Pessoa Responsável.
         </div>
       )}
 
@@ -867,7 +876,6 @@ export default function PlannerPage() {
                   {teamMembers.map((member) => (
                     <SelectItem key={member.id} value={member.id}>
                       {member.name} {member.role ? `(${member.role})` : ''}
-                      {member.provider_id ? ' · Prestador' : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1144,7 +1152,6 @@ export default function PlannerPage() {
                     {teamMembers.map((m) => (
                       <SelectItem key={m.id} value={m.id}>
                         {m.name} {m.role ? `• ${m.role}` : ''}
-                        {m.provider_id ? ' · Prestador' : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
