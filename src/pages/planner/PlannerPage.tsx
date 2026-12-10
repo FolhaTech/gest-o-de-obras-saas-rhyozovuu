@@ -135,7 +135,10 @@ export default function PlannerPage() {
   // são a "Pessoa Responsável", isto é, o membro da equipe vinculado ao usuário (o banco garante).
   const isRestricted = role !== 'admin'
   const myMemberId: string | null = profile?.team_member_id ?? null
-  const canCreate = !isRestricted || !!myMemberId
+  // sem vínculo com a equipe: pode criar cards e escolher qualquer Pessoa Responsável (vê só os que criou)
+  const isUnlinked = isRestricted && !myMemberId
+  const canCreate = true
+  const canPickAssignee = !isRestricted || isUnlinked
   const { toast } = useToast()
 
   const [tasks, setTasks] = useState<PlannerTask[]>([])
@@ -311,7 +314,7 @@ export default function PlannerPage() {
     resetForm()
     setFormStatus(defaultStatus)
     setFormProgress(progressFromStatus(defaultStatus, 0))
-    if (isRestricted) setFormAssigneeId(myMemberId ?? 'none')
+    if (isRestricted && !isUnlinked) setFormAssigneeId(myMemberId ?? 'none')
     setDialogOpen(true)
   }
 
@@ -443,7 +446,7 @@ export default function PlannerPage() {
         progress_percentage: formProgress,
         work_id: formWorkId === 'none' ? null : formWorkId,
         // quem não é admin só cria/edita cards em que é a Pessoa Responsável
-        assignee_id: isRestricted ? myMemberId : formAssigneeId === 'none' ? null : formAssigneeId,
+        assignee_id: !canPickAssignee ? myMemberId : formAssigneeId === 'none' ? null : formAssigneeId,
         start_date: formStartDate || null,
         due_date: formDueDate || null,
         created_by: user?.id || null,
@@ -725,7 +728,7 @@ export default function PlannerPage() {
         >
           {myMemberId
             ? 'Você vê somente os cards em que é a Pessoa Responsável.'
-            : 'Seu usuário ainda não está vinculado a um membro da equipe, por isso nenhuma tarefa aparece. Peça a um administrador para vincular em Configurações → Usuários.'}
+            : 'Seu usuário não está vinculado a um membro da equipe: você pode criar cards e escolher qualquer Pessoa Responsável, e vê somente os que você criou.'}
         </div>
       )}
 
@@ -1132,7 +1135,7 @@ export default function PlannerPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label>Pessoa Responsável</Label>
-                <Select value={formAssigneeId} onValueChange={setFormAssigneeId} disabled={isRestricted}>
+                <Select value={formAssigneeId} onValueChange={setFormAssigneeId} disabled={!canPickAssignee}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione um membro da equipe" />
                   </SelectTrigger>

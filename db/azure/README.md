@@ -72,6 +72,7 @@ psql "$ADMIN_URL/gestao_obras" -f db/azure/32_pagamento_prestadores.sql  # Finan
 psql "$ADMIN_URL/gestao_obras" -f db/azure/33_compras_etapa6_admin.sql  # Compras: a etapa 6 (recebimento / encerramento) é do ADMIN que abriu a solicitação (se quem abriu não é admin, qualquer admin e quem pediu); o financeiro não recebe, só libera o pagamento; teste: node db/azure/test-faturamento.mjs
 psql "$ADMIN_URL/gestao_obras" -f db/azure/34_pagamento_fornecedores.sql  # Equipes > Fornecedores (tabela suppliers, com PIX) e Financeiro: pagamento de fornecedores por solicitação (mesmo fluxo dos prestadores); tabela supplier_payments
 psql "$ADMIN_URL/gestao_obras" -f db/azure/35_fornecedores_documentos.sql  # Equipes > Fornecedores: documentos (PDF, imagens, Word, Excel) no bucket privado supplier-documents; tabela supplier_documents
+psql "$ADMIN_URL/gestao_obras" -f db/azure/36_planner_usuario_sem_vinculo.sql  # Planner: usuário sem vínculo cria cards e escolhe qualquer Pessoa Responsável (vê só os que criou)
 ```
 
 ## Desenvolvimento local
